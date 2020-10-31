@@ -55,6 +55,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
+<<<<<<< HEAD
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
@@ -74,6 +75,9 @@ import com.intergi.playwiresdk_amazon.PWAdBidder_Amazon;
 import com.intergi.playwiresdk_prebid.PWAdBidder_Prebid;
 import com.intergi.playwiresdk_smaato.PWAdMediator_Smaato;
 import com.ironsource.mediationsdk.IronSource;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.analytics.FirebaseAnalytics;
+import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 import org.mupen64plusae.v3.alpha.R;
 
@@ -85,6 +89,7 @@ import paulscode.android.mupen64plusae.ActivityHelper;
 import paulscode.android.mupen64plusae.DrawerDrawable;
 import paulscode.android.mupen64plusae.GameSidebar;
 import paulscode.android.mupen64plusae.GameSidebar.GameSidebarActionHandler;
+import paulscode.android.mupen64plusae.cheat.CheatUtils;
 import paulscode.android.mupen64plusae.dialog.ConfirmationDialog.PromptConfirmListener;
 import paulscode.android.mupen64plusae.dialog.Prompt;
 import paulscode.android.mupen64plusae.input.PeripheralController;
@@ -102,6 +107,7 @@ import paulscode.android.mupen64plusae.jni.CoreTypes.PakType;
 import paulscode.android.mupen64plusae.netplay.NetplayFragment;
 import paulscode.android.mupen64plusae.netplay.room.NetplayClientSetupDialog;
 import paulscode.android.mupen64plusae.netplay.room.NetplayServerSetupDialog;
+import paulscode.android.mupen64plusae.jni.CoreTypes;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GamePrefs;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
@@ -610,6 +616,44 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
 
         return null;
+    }
+
+    private void fillCrashlyticsKeys()
+    {
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_PATH", mRomPath);
+        FirebaseCrashlytics.getInstance().setCustomKey("ZIP_PATH", mZipPath);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_MD5", mRomMd5);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_CRC", mRomCrc);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_HEADER_NAME", mRomHeaderName);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_COUNTRY_CODE", mRomCountryCode);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_ART_PATH", mRomArtPath);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_GOOD_NAME", mRomGoodName);
+        FirebaseCrashlytics.getInstance().setCustomKey("ROM_DISPLAY_NAME", mRomDisplayName);
+        FirebaseCrashlytics.getInstance().setCustomKey("DO_RESTART", mDoRestart);
+        FirebaseCrashlytics.getInstance().setCustomKey("R4300Emulator", mGamePrefs.r4300Emulator);
+        FirebaseCrashlytics.getInstance().setCustomKey("DisableExtraMem", mGamePrefs.disableExpansionPak);
+        FirebaseCrashlytics.getInstance().setCustomKey("SaveSRAMPath", mGamePrefs.getSramDataDir());
+        FirebaseCrashlytics.getInstance().setCustomKey("CountPerOp", mGamePrefs.countPerOp);
+        FirebaseCrashlytics.getInstance().setCustomKey("video plugin", mGamePrefs.videoPluginLib.getPluginLib());
+        FirebaseCrashlytics.getInstance().setCustomKey("audio plugin", mGamePrefs.audioPluginLib.getPluginLib());
+        FirebaseCrashlytics.getInstance().setCustomKey("rsp plugin", mGamePrefs.rspPluginLib.getPluginLib());
+
+        if (mGlobalPrefs.useRaphnetDevicesIfAvailable) {
+            FirebaseCrashlytics.getInstance().setCustomKey("input plugin", AppData.InputPlugin.RAPHNET.getPluginLib());
+        } else {
+            FirebaseCrashlytics.getInstance().setCustomKey("input plugin", AppData.InputPlugin.ANDROID.getPluginLib());
+        }
+
+        if (TextUtils.isEmpty(mZipPath)) {
+
+            if (mGlobalPrefs.japanIplPath != null) {
+                FirebaseCrashlytics.getInstance().setCustomKey("DD ROM", mGlobalPrefs.japanIplPath);
+            }
+            FirebaseCrashlytics.getInstance().setCustomKey("DD Disk", mRomPath);
+        } else {
+            FirebaseCrashlytics.getInstance().setCustomKey("DD ROM", mGamePrefs.idlPath64Dd);
+            FirebaseCrashlytics.getInstance().setCustomKey("DD DISK", mGamePrefs.diskPath64Dd);
+        }
     }
 
     private void fillCrashlyticsKeys()
