@@ -51,6 +51,7 @@
         android:supportsRtl="true"
         android:requestLegacyExternalStorage="true"
         android:hasFragileUserData="true"
+        android:allowNativeHeapPointerTagging="false"
         tools:ignore="UnusedAttribute"
         android:fullBackupContent="@xml/backup_descriptor"
         android:extractNativeLibs="true">
