@@ -8,8 +8,7 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 31
-        versionCode = 249
-        versionName = "3.0.249 (beta)"
-
+        versionCode = 294
+        versionName = "3.0.294 (beta)"
     }
 }
