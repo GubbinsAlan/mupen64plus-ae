@@ -754,6 +754,12 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mListener = null;
             }
 
+            try {
+                Thread.sleep(20000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
             //Stop the service
             forceExit();
         }
