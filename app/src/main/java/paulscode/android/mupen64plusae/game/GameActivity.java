@@ -68,11 +68,7 @@ import androidx.preference.PreferenceManager;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
-import com.intergi.playwiresdk.PWNotifier;
 import com.intergi.playwiresdk.PlaywireSDK;
-import com.intergi.playwiresdk_amazon.PWAdBidder_Amazon;
-import com.intergi.playwiresdk_prebid.PWAdBidder_Prebid;
-import com.intergi.playwiresdk_smaato.PWAdMediator_Smaato;
 import com.ironsource.mediationsdk.IronSource;
 
 import paulscode.android.mupen64plusae.R;
@@ -156,6 +152,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         NetplayServerSetupDialog.OnClientDialogActionListener, NetplayFragment.NetplayListener
 {
     private static final String TAG = "GameActivity";
+
+    private static final String PUBLISHER_ID = "1024562";
+    private static final String APP_ID = "152";
 
     private FirebaseAnalytics mFirebaseAnalytics;
 
@@ -588,11 +587,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                     }
                 }
 
-                PWAdBidder_Amazon.Companion.register(getApplicationContext());
-                PWAdBidder_Prebid.Companion.register(getApplicationContext());
-                PWAdMediator_Smaato.Companion.register(getApplication());
-
-                PlaywireSDK.INSTANCE.initialize(this, () -> {
+                PlaywireSDK.INSTANCE.initialize(PUBLISHER_ID, APP_ID, this, () -> {
                     mViewModelData.getReadyToShowAds().setValue(true);
                     return null;
                 });

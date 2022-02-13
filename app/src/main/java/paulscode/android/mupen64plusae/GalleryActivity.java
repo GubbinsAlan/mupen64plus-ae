@@ -75,11 +75,8 @@ import com.google.android.play.core.review.ReviewInfo;
 import com.google.android.play.core.review.ReviewManager;
 import com.google.android.play.core.review.ReviewManagerFactory;
 import com.google.android.play.core.tasks.Task;
-import com.intergi.playwiresdk.PWBannerView;
 import com.intergi.playwiresdk.PlaywireSDK;
-import com.intergi.playwiresdk_amazon.PWAdBidder_Amazon;
-import com.intergi.playwiresdk_prebid.PWAdBidder_Prebid;
-import com.intergi.playwiresdk_smaato.PWAdMediator_Smaato;
+import com.intergi.playwiresdk.ads.view.banner.PWBannerView;
 import com.ironsource.mediationsdk.IronSource;
 
 import java.io.File;
@@ -130,6 +127,8 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     private static final String STATE_SHOW_APP_VERSION_POPUP = "STATE_SHOW_APP_VERSION_POPUP";
     private static final String STATE_FAQ_POPUP = "STATE_FAQ_POPUP";
     private static final String STATE_TRY_PRO_DIALOG = "STATE_TRY_PRO_DIALOG";
+    private static final String PUBLISHER_ID = "1024562";
+    private static final String APP_ID = "152";
 
     public static final String KEY_IS_LEANBACK = "KEY_IS_LEANBACK";
     public static final String KEY_IS_SHORTCUT = "KEY_IS_SHORTCUT";
@@ -665,11 +664,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             mViewModelData.getReadyToShowAds().observe(this, readyToShowAdsObserver);
 
             if( savedInstanceState == null ) {
-                PWAdBidder_Amazon.Companion.register(getApplicationContext());
-                PWAdBidder_Prebid.Companion.register(getApplicationContext());
-                PWAdMediator_Smaato.Companion.register(getApplication());
-
-                PlaywireSDK.INSTANCE.initialize(this, () -> {
+                PlaywireSDK.INSTANCE.initialize(PUBLISHER_ID, APP_ID, this, () -> {
                     mViewModelData.getReadyToShowAds().setValue(true);
                     return null;
                 });

@@ -41,7 +41,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.intergi.playwiresdk.PWBannerView;
+import com.intergi.playwiresdk.ads.view.PWViewAd;
+import com.intergi.playwiresdk.ads.view.banner.PWBannerView;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -348,42 +349,41 @@ public class GalleryItem
             if (adView != null) {
 
                 adView.setListener(new PWBannerView.Listener() {
+
                     @Override
-                    public void onBannerAdLoaded() {
+                    public void onViewAdOpened(@NonNull PWViewAd pwViewAd) {
 
                     }
 
                     @Override
-                    public void onBannerAdFailedToLoad() {
+                    public void onViewAdLoaded(@NonNull PWViewAd pwViewAd) {
 
                     }
 
                     @Override
-                    public void onBannerAdOpened() {
+                    public void onViewAdImpression(@NonNull PWViewAd pwViewAd) {
 
                     }
 
                     @Override
-                    public void onBannerAdClosed() {
+                    public void onViewAdFailedToLoad(@NonNull PWViewAd pwViewAd) {
 
                     }
 
                     @Override
-                    public void onBannerAdClicked() {
+                    public void onViewAdClosed(@NonNull PWViewAd pwViewAd) {
 
                     }
 
                     @Override
-                    public void onBannerAdImpression() {
+                    public void onViewAdClicked(@NonNull PWViewAd pwViewAd) {
 
                     }
                 });
 
                 // load if autoload is set to false
-                if (adView.getLoadStatus() == PWBannerView.LoadStatus.None) {
-                    adView.setAdUnitName("Banner-320x50");
-                    adView.load();
-                }
+                adView.setAdUnitName("Banner-320x50");
+                adView.load();
             }
         }
         
