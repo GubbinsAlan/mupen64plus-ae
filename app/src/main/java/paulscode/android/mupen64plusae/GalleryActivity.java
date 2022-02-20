@@ -61,6 +61,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -69,6 +73,12 @@ import com.google.android.play.core.review.ReviewInfo;
 import com.google.android.play.core.review.ReviewManager;
 import com.google.android.play.core.review.ReviewManagerFactory;
 import com.google.android.play.core.tasks.Task;
+import com.intergi.playwiresdk.PWBannerView;
+import com.intergi.playwiresdk.PlaywireSDK;
+import com.intergi.playwiresdk_amazon.PWAdBidder_Amazon;
+import com.intergi.playwiresdk_prebid.PWAdBidder_Prebid;
+import com.intergi.playwiresdk_smaato.PWAdMediator_Smaato;
+import com.ironsource.mediationsdk.IronSource;
 
 import org.mupen64plusae.v3.alpha.R;
 
@@ -82,8 +92,8 @@ import java.util.List;
 import paulscode.android.mupen64plusae.GameSidebar.GameSidebarActionHandler;
 import paulscode.android.mupen64plusae.dialog.ConfirmationDialog;
 import paulscode.android.mupen64plusae.dialog.ConfirmationDialog.PromptConfirmListener;
-import paulscode.android.mupen64plusae.dialog.TryProDialog;
 import paulscode.android.mupen64plusae.dialog.Popups;
+import paulscode.android.mupen64plusae.dialog.TryProDialog;
 import paulscode.android.mupen64plusae.game.GameActivity;
 import paulscode.android.mupen64plusae.jni.CoreService;
 import paulscode.android.mupen64plusae.persistent.AppData;
@@ -168,6 +178,25 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
     List<GalleryItem> mItemsCache = new ArrayList<>();
     List<GalleryItem> mRecentItemsCache = new ArrayList<>();
+
+    public static class GalleryActivityData extends ViewModel
+    {
+        GalleryActivityData() { }
+
+        // Ads
+        private MutableLiveData<Boolean> mAreAdsReadyToBeDisplayed;
+
+        public MutableLiveData<Boolean> getReadyToShowAds() {
+            if (mAreAdsReadyToBeDisplayed == null) {
+                mAreAdsReadyToBeDisplayed = new MutableLiveData<>();
+            }
+            return mAreAdsReadyToBeDisplayed;
+        }
+
+
+    }
+
+    GalleryActivityData mViewModelData;
 
     ActivityResultLauncher<Intent> mLaunchGame = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -337,6 +366,8 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
         super.onCreate( savedInstanceState );
 
+        mViewModelData = new ViewModelProvider(this).get(GalleryActivityData.class);
+
         if( savedInstanceState != null )
         {
             mSelectedItem = null;
@@ -364,7 +395,11 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         mConfig = new ConfigFile(mGlobalPrefs.romInfoCacheCfg);
 
         // Lay out the content
-        setContentView( R.layout.gallery_activity );
+        final boolean showAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
+        if (showAds) {
+            setContentView( R.layout.gallery_activity );
+        }
+
         mGridView = findViewById( R.id.gridview );
 
         FloatingActionButton floatingActionButton = findViewById(R.id.menuItem_refreshRoms);
@@ -613,6 +648,28 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
                 }
             }
         }
+
+        if (showAds) {
+            PWAdBidder_Amazon.Companion.register(this);
+
+            // Create the observer which updates the UI.
+            final Observer<Boolean> readyToShowAdsObserver = newReadyToShowAds -> {
+                // Update the UI, in this case
+                refreshGridAsync();
+            };
+
+            mViewModelData.getReadyToShowAds().observe(this, readyToShowAdsObserver);
+
+            if( savedInstanceState == null ) {
+                PWAdBidder_Prebid.Companion.register(this);
+                PWAdMediator_Smaato.Companion.register(getApplication());
+
+                PlaywireSDK.INSTANCE.initialize(this, () -> {
+                    mViewModelData.getReadyToShowAds().setValue(true);
+                    return null;
+                });
+            }
+        }
     }
 
     @Override
@@ -620,6 +677,8 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         Log.i("GalleryActivity", "onPause");
 
         super.onPause();
+
+        IronSource.onPause(this);
 
         GridLayoutManager layoutManager = (GridLayoutManager)mGridView.getLayoutManager();
         if (layoutManager != null) {
@@ -633,6 +692,8 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         Log.i("GalleryActivity", "onResume");
 
         super.onResume();
+
+        IronSource.onResume(this);
 
         //mRefreshNeeded will be set to true whenever a game is launched
         if(mRefreshNeeded)
@@ -670,6 +731,25 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         savedInstanceState.putString(STATE_LAUNCH_GAME_AFTER_SCAN, mLaunchGameAfterScan);
 
         super.onSaveInstanceState( savedInstanceState );
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        Log.i("GalleryActivity", "onDestroy");
+
+        GalleryItem.ViewHolder holder = (GalleryItem.ViewHolder) mGridView.findViewHolderForAdapterPosition(0);
+
+        if (holder != null) {
+            PWBannerView adView = holder.itemView.findViewById(R.id.static_banner_view);
+
+            if (adView != null) {
+                // No other methods should be called on the adView after destroy() is called.
+                adView.destroy();
+            }
+        }
+
+        super.onDestroy();
     }
 
     private void tagForRefreshNeeded()
@@ -1186,6 +1266,13 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             items = combinedItems;
         }
 
+        boolean readyToShowAds = mViewModelData.getReadyToShowAds().getValue() != null &&
+                mViewModelData.getReadyToShowAds().getValue();
+
+        if (readyToShowAds) {
+            items.add(0, new GalleryItem(this));
+        }
+
         // Allow the headings to take up the entire width of the layout
         final List<GalleryItem> finalItems = items;
         final GridLayoutManager layoutManager = new GridLayoutManager( this, galleryColumns );
@@ -1195,7 +1282,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             public int getSpanSize( int position )
             {
                 // Headings will take up every span (column) in the grid
-                if( finalItems.get( position ).isHeading )
+                if( finalItems.get( position ).isHeading || finalItems.get(position).isAdvertisement)
                     return galleryColumns;
 
                 // Games will fit in a single column
