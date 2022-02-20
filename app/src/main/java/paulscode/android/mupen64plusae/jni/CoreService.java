@@ -48,7 +48,6 @@ import android.view.Surface;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.documentfile.provider.DocumentFile;
-import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 import org.mupen64plusae.v3.alpha.R;
 
@@ -1178,5 +1177,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     @Override
     public void onFpsChanged(int newValue) {
         mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
+
+        if (mIsPaused) {
+            mCoreInterface.emuPause();
+        }
     }
 }
