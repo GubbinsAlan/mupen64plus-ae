@@ -30,7 +30,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import android.net.Uri;
 import android.text.TextUtils;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -346,7 +345,7 @@ public class GalleryItem
         {
             // Banner instantiated using Storyboard
             // Configure if you require being delegate or you want to give it an adUnitName by code
-            PWBannerView adView = view.findViewById(R.id.static_banner_view);
+            PWBannerView adView = view.findViewById(R.id.ad_gallery_item_view);
 
             if (adView != null) {
 
@@ -403,7 +402,7 @@ public class GalleryItem
                 if (viewType == GalleryItemType.GAME.ordinal() || viewType == GalleryItemType.HEADING.ordinal()) {
                     view = inflater.inflate( R.layout.gallery_item_adapter, parent, false );
                 } else {
-                    view = inflater.inflate( R.layout.gallery_item_ad, parent, false );
+                    view = inflater.inflate( R.layout.ad_gallery_item, parent, false );
                 }
             } else {
                 view = new View(tempActivity, null);

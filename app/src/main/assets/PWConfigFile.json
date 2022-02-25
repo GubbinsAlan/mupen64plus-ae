@@ -40,6 +40,66 @@
             ]
         },
         {
+            "name": "Banner-320x100",
+            "mode": "Banner",
+            "gadUnitId": "/154013155,22676565812/1024562/152/publisher:1024562-app:152-banner",
+            "autorefreshTime": 30,
+            "gadSizes": [
+                {
+                    "width": 320,
+                    "height": 100
+                }
+            ]
+        },
+        {
+            "name": "Banner-300x250",
+            "mode": "Banner",
+            "gadUnitId": "/154013155,22676565812/1024562/152/publisher:1024562-app:152-banner",
+            "autorefreshTime": 30,
+            "gadSizes": [
+                {
+                    "width": 300,
+                    "height": 250
+                }
+            ],
+            "adUnitConfigs": [
+                {
+                    "serverConfig": "PWAmazon",
+                    "adUnitId": "e1dded97-72ba-4aa1-8ca2-3ce123fdfade",
+                    "adSizes": [
+                        {
+                            "width": 300,
+                            "height": 250
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Banner-728x90",
+            "mode": "Banner",
+            "gadUnitId": "/154013155,22676565812/1024562/152/publisher:1024562-app:152-banner",
+            "autorefreshTime": 30,
+            "gadSizes": [
+                {
+                    "width": 728,
+                    "height": 90
+                }
+            ],
+            "adUnitConfigs": [
+                {
+                    "serverConfig": "PWAmazon",
+                    "adUnitId": "780fa72f-5eec-4b50-bcc4-dab64c6cc38d",
+                    "adSizes": [
+                        {
+                            "width": 728,
+                            "height": 90
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "name": "Interstitial",
             "mode": "Interstitial",
             "gadUnitId": "/154013155,22676565812/1024562/152/publisher:1024562-app:152-interstitial",

@@ -741,7 +741,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         GalleryItem.ViewHolder holder = (GalleryItem.ViewHolder) mGridView.findViewHolderForAdapterPosition(0);
 
         if (holder != null) {
-            PWBannerView adView = holder.itemView.findViewById(R.id.static_banner_view);
+            PWBannerView adView = holder.itemView.findViewById(R.id.ad_gallery_item_view);
 
             if (adView != null) {
                 // No other methods should be called on the adView after destroy() is called.
@@ -1269,7 +1269,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         boolean readyToShowAds = mViewModelData.getReadyToShowAds().getValue() != null &&
                 mViewModelData.getReadyToShowAds().getValue();
 
-        if (readyToShowAds) {
+        if (readyToShowAds && items.isEmpty() || (!items.isEmpty() && !items.get(0).isAdvertisement)) {
             items.add(0, new GalleryItem(this));
         }
 
@@ -1328,11 +1328,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             mGridView.getAdapter().notifyDataSetChanged();
         }
 
-        if(galleryItems.size() > 0) {
-            findViewById(R.id.gallery_empty_icon).setVisibility(View.INVISIBLE);
-        } else {
-            findViewById(R.id.gallery_empty_icon).setVisibility(View.VISIBLE);
-        }
+        findViewById(R.id.gallery_empty_icon).setVisibility(View.VISIBLE);
 
         if (mGridView.getLayoutManager() != null) {
             mGridView.getLayoutManager().scrollToPosition(mCurrentVisiblePosition);

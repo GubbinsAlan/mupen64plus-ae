@@ -8,7 +8,7 @@
     android:layout_height="wrap_content">
 
     <com.intergi.playwiresdk.PWBannerView
-        android:id="@+id/static_banner_view"
+        android:id="@+id/ad_gallery_item_view"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:minHeight="50dp"
