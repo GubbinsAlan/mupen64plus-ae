@@ -38,7 +38,7 @@ public class ProgressDialog implements OnClickListener
     private final View mLayout;
     
     public ProgressDialog( Activity activity, CharSequence title,
-            CharSequence subtitle, CharSequence message, boolean cancelable )
+            CharSequence subtitle, CharSequence message, boolean cancelable, int cancelText )
     {
         mActivity = activity;
         mLayout = View.inflate(activity, R.layout.progress_dialog, null );
@@ -49,21 +49,21 @@ public class ProgressDialog implements OnClickListener
         mProgressTotal = mLayout.findViewById( R.id.progressTotal );
         
         // Create main dialog
-        Builder builder = getBuilder( activity, title, subtitle, message, cancelable, mLayout );
+        Builder builder = getBuilder( activity, title, subtitle, message, cancelable, cancelText, mLayout );
         mDialog = builder.create();
         
         // Create canceling dialog
         subtitle = mActivity.getString( R.string.toast_canceling );
         message = mActivity.getString( R.string.toast_pleaseWait );
         View layout = View.inflate( activity, R.layout.progress_dialog, null );
-        builder = getBuilder( activity, title, subtitle, message, false, layout );
+        builder = getBuilder( activity, title, subtitle, message, false, 0, layout );
         mAbortDialog = builder.create();
     }
     
     public ProgressDialog(ProgressDialog original, Activity activity, CharSequence title,
-        CharSequence subtitle, CharSequence message, boolean cancelable)
+        CharSequence subtitle, CharSequence message, boolean cancelable, int cancelText)
     {
-        this(activity, title, subtitle, message, cancelable);
+        this(activity, title, subtitle, message, cancelable, cancelText);
         
         if(original != null)
         {            
@@ -80,6 +80,12 @@ public class ProgressDialog implements OnClickListener
             mTextSubprogress.setText(original.mTextSubprogress.getText());
             mTextMessage.setText(original.mTextMessage.getText());
         }
+    }
+
+    public ProgressDialog(ProgressDialog original, Activity activity, CharSequence title,
+                          CharSequence subtitle, CharSequence message, boolean cancelable)
+    {
+        this(original, activity, title, subtitle, message, cancelable, android.R.string.cancel);
     }
     
     public void show()
@@ -118,7 +124,7 @@ public class ProgressDialog implements OnClickListener
     }
     
     private Builder getBuilder( Activity activity, CharSequence title, CharSequence subtitle,
-            CharSequence message, boolean cancelable, View layout )
+            CharSequence message, boolean cancelable, int cancelText, View layout )
     {
         TextView textSubtitle = layout.findViewById( R.id.textSubtitle );
         TextView textMessage = layout.findViewById( R.id.textMessage );
@@ -128,7 +134,7 @@ public class ProgressDialog implements OnClickListener
         Builder builder = new Builder( activity ).setTitle( title ).setCancelable( false )
                 .setPositiveButton( null, null ).setView( layout );
         if( cancelable )
-            builder.setNegativeButton( android.R.string.cancel, this );
+            builder.setNegativeButton( cancelText, this );
         else
             builder.setNegativeButton( null, null );
         return builder;

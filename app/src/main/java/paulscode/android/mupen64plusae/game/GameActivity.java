@@ -191,6 +191,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private boolean mIsNetplayServer = false;
     private boolean mForceExit = false;
     private int mServerPort = 0;
+    private boolean mShowAds = false;
 
     // App data and user preferences
     private AppData mAppData = null;
@@ -565,8 +566,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         mNetplayClientDialog = (NetplayClientSetupDialog) fm.findFragmentByTag(STATE_NETPLAY_CLIENT_DIALOG);
         mNetplayServerDialog = (NetplayServerSetupDialog) fm.findFragmentByTag(STATE_NETPLAY_SERVER_DIALOG);
 
-        final boolean showAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
-        if (showAds) {
+        mShowAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
+        if (mShowAds) {
             PWAdBidder_Amazon.Companion.register(getApplicationContext());
 
             // Create the observer which updates the UI.
@@ -575,8 +576,12 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
             if( savedInstanceState == null ) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    String process = getProcessName(this);
-                    WebView.setDataDirectorySuffix(process);
+                    try {
+                        String process = getProcessName(this);
+                        WebView.setDataDirectorySuffix(process);
+                    } catch (RuntimeException e) {
+                        e.printStackTrace();
+                    }
                 }
 
                 PWAdBidder_Prebid.Companion.register(getApplicationContext());
@@ -689,7 +694,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                         mRomMd5, mRomCrc, mRomHeaderName, mRomCountryCode, mRomArtPath, mDoRestart,
                         mDisplayResolutionData.getResolutionWidth(mGamePrefs.verticalRenderResolution),
                         mDisplayResolutionData.getResolutionHeight(mGamePrefs.verticalRenderResolution),
-                        mIsNetplayEnabled);
+                        mIsNetplayEnabled, mShowAds);
             }
 
             // Try running now in case the core service has already started
@@ -731,7 +736,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             ReloadAllMenus();
         }
 
-        IronSource.onResume(this);
+        if (mShowAds) {
+            IronSource.onResume(this);
+        }
     }
 
     @Override
@@ -743,7 +750,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         bundle.putString("Lifecycle", "onPause");
         mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle);
 
-        IronSource.onPause(this);
+        if (mShowAds) {
+            IronSource.onPause(this);
+        }
     }
 
     @Override

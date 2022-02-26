@@ -646,7 +646,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             }
         }
 
-        mShowAds = false; //!mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
+        mShowAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
 
         if (mShowAds) {
             PWAdBidder_Amazon.Companion.register(this);

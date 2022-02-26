@@ -153,7 +153,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         int mCustomSpeed = DEFAULT_SPEED;
         boolean mAskingForExit = false;
         boolean mLoadingInProgress = false;
+        boolean mLoadingStarted = false;
         boolean mReadyToShowAds = false;
+        boolean mDialogReadyToBeDismissed = false;
 
         CoreFragment mCurrentFragment = null;
     }
@@ -176,7 +178,8 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         mViewModel = new ViewModelProvider(requireActivity()).get(CoreFragment.DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if (mViewModel.mLoadingInProgress) {
+        if (mViewModel.mLoadingStarted &&
+                (mViewModel.mLoadingInProgress || !mViewModel.mDialogReadyToBeDismissed)) {
             CharSequence title = activity.getString( R.string.extractRomTask_title );
             CharSequence message = activity.getString( R.string.toast_pleaseWait );
 
@@ -189,7 +192,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 displayName = mViewModel.mRomDisplayName;
             }
 
-            mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, false );
+            mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, true, R.string.continue_title );
             mProgress.show();
 
             if (mViewModel.mReadyToShowAds) {
@@ -197,17 +200,6 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mProgress.addView(adLayoutView);
                 initBannerAd(adLayoutView);
             }
-        }
-        else
-        {
-            activity.runOnUiThread(() -> {
-                if (mProgress != null) {
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        mProgress.dismiss();
-                        mBannerView.destroy();
-                    }, 10 * 1000);
-                }
-            });
         }
 
         if (mViewModel.mBinder != null) {
@@ -311,10 +303,12 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 } else {
                     displayName = mViewModel.mRomDisplayName;
                 }
-                mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, false );
-                mProgress.show();
 
+                mViewModel.mLoadingStarted = true;
                 mViewModel.mLoadingInProgress = true;
+
+                mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, true, R.string.continue_title );
+                mProgress.show();
 
                 if (mViewModel.mReadyToShowAds) {
                     View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
@@ -334,14 +328,29 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
         try {
             Activity activity = requireActivity();
-            activity.runOnUiThread(() -> {
-                if (mProgress != null) {
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        mProgress.dismiss();
-                        mBannerView.destroy();
-                    }, 10 * 1000);
-                }
-            });
+
+            if (mViewModel.mDialogReadyToBeDismissed) {
+                activity.runOnUiThread(() -> {
+                    if (mViewModel.mCurrentFragment.mProgress != null) {
+                        mViewModel.mCurrentFragment.mProgress.dismiss();
+                    }
+                });
+            } else {
+                mViewModel.mCurrentFragment.pauseEmulator();
+
+                // Have a timeout of 10 seconds to show an ad
+                activity.runOnUiThread(() -> new Handler(Looper.getMainLooper()).postDelayed(() -> {
+
+                    if (mViewModel.mCurrentFragment.mProgress != null) {
+                        mViewModel.mCurrentFragment.mProgress.dismiss();
+                    }
+
+                    mViewModel.mCurrentFragment.mBannerView.destroy();
+                    mViewModel.mDialogReadyToBeDismissed = true;
+
+                    mViewModel.mCurrentFragment.resumeEmulator();
+                }, 10 * 1000));
+            }
         } catch (java.lang.IllegalStateException e) {
             e.printStackTrace();
         }
@@ -372,39 +381,57 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             mBannerView.setListener(new PWBannerView.Listener() {
                 @Override
                 public void onBannerAdLoaded() {
-                    Log.e(TAG, "Banner ad loaded");
+                    Log.i(TAG, "Banner ad loaded");
+
+                    try {
+                        requireActivity().runOnUiThread(() -> {
+                            // Show an ad for 5 seconds
+                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                if (mViewModel != null) {
+                                    if (mViewModel.mCurrentFragment.mProgress != null) {
+                                        mViewModel.mCurrentFragment.mProgress.dismiss();
+                                    }
+
+                                    mViewModel.mCurrentFragment.mBannerView.destroy();
+                                    mViewModel.mDialogReadyToBeDismissed = true;
+                                    mViewModel.mCurrentFragment.resumeEmulator();
+                                }
+                            }, 5 * 1000);
+                        });
+                    } catch (IllegalStateException e) {
+                        e.printStackTrace();
+                    }
                 }
 
                 @Override
                 public void onBannerAdFailedToLoad() {
-                    Log.e(TAG, "Banner ad failed to load");
+                    Log.i(TAG, "Banner ad failed to load");
                 }
 
                 @Override
                 public void onBannerAdOpened() {
-                    Log.e(TAG, "Banner ad opened");
+                    Log.i(TAG, "Banner ad opened");
                 }
 
                 @Override
                 public void onBannerAdClosed() {
-                    Log.e(TAG, "Banner ad failed to closed");
+                    Log.i(TAG, "Banner ad failed to closed");
                 }
 
                 @Override
                 public void onBannerAdClicked() {
-                    Log.e(TAG, "Banner ad clicked");
+                    Log.i(TAG, "Banner ad clicked");
                 }
 
                 @Override
                 public void onBannerAdImpression() {
-                    Log.e(TAG, "Banner ad impression");
+                    Log.i(TAG, "Banner ad impression");
                 }
             });
 
             // load if autoload is set to false
             if (mBannerView.getLoadStatus() == PWBannerView.LoadStatus.None) {
                 mBannerView.setAdUnitName("Banner-300x250");
-                //mBannerView.setAdUnitName("Banner-320x50");
                 mBannerView.load();
             }
         }
@@ -419,7 +446,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
     public void startCore(GlobalPrefs globalPrefs, GamePrefs gamePrefs, String romGoodName, String romDisplayName,
                           String romPath, String zipPath, String romMd5, String romCrc, String romHeaderName, byte romCountryCode, String romArtPath,
-                          boolean isRestarting, int videoRenderWidth, int videoRenderHeight, boolean usingNetplay)
+                          boolean isRestarting, int videoRenderWidth, int videoRenderHeight, boolean usingNetplay, boolean showAds)
     {
         Log.i(TAG, "startCore");
 
@@ -438,6 +465,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         mViewModel.mVideoRenderWidth = videoRenderWidth;
         mViewModel.mVideoRenderHeight = videoRenderHeight;
         mViewModel.mUsingNetplay = usingNetplay;
+        mViewModel.mDialogReadyToBeDismissed = !showAds;
 
         if(!mViewModel.mIsRunning)
         {
@@ -522,7 +550,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         Log.i(TAG, "resumeEmulator");
 
-        if(mCoreService != null && !mViewModel.mAskingForExit)
+        if(mCoreService != null && !mViewModel.mAskingForExit && mViewModel.mDialogReadyToBeDismissed)
         {
             mCoreService.resumeEmulator();
         }
