@@ -191,6 +191,12 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
             mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, false );
             mProgress.show();
+
+            if (mViewModel.mReadyToShowAds) {
+                View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
+                mProgress.addView(adLayoutView);
+                initBannerAd(adLayoutView);
+            }
         }
         else
         {
@@ -309,6 +315,12 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mProgress.show();
 
                 mViewModel.mLoadingInProgress = true;
+
+                if (mViewModel.mReadyToShowAds) {
+                    View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
+                    mProgress.addView(adLayoutView);
+                    initBannerAd(adLayoutView);
+                }
             });
         } catch (java.lang.IllegalStateException e) {
             e.printStackTrace();
@@ -339,9 +351,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         if (mViewModel != null) {
             mViewModel.mReadyToShowAds = true;
+            Log.i(TAG, "showProgressDialogAds");
 
             if (mProgress != null) {
-                Log.e(TAG, "showProgressDialogAds");
                 View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
                 mProgress.addView(adLayoutView);
                 initBannerAd(adLayoutView);

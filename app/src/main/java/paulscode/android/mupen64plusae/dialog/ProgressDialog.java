@@ -1,21 +1,16 @@
 package paulscode.android.mupen64plusae.dialog;
 
-import org.mupen64plusae.v3.alpha.R;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
-import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import com.intergi.playwiresdk.PWBannerView;
+import org.mupen64plusae.v3.alpha.R;
 
 public class ProgressDialog implements OnClickListener
 {
@@ -34,6 +29,7 @@ public class ProgressDialog implements OnClickListener
     private final ProgressBar mProgressTotal;
     private final AlertDialog mDialog;
     private final AlertDialog mAbortDialog;
+    private boolean mHasExtraView = false;
     
     private long mMaxProgress = -1;
     private long mProgress = 0;
@@ -139,8 +135,12 @@ public class ProgressDialog implements OnClickListener
     }
 
     public void addView(View view) {
-        LinearLayout layout = (LinearLayout) mLayout;
-        layout.addView(view);
+
+        if (!mHasExtraView) {
+            mHasExtraView = true;
+            LinearLayout layout = (LinearLayout) mLayout;
+            layout.addView(view);
+        }
     }
     
     public void setText( final CharSequence text )
