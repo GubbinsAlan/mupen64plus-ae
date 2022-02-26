@@ -7,9 +7,15 @@ import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
+import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+
+import com.intergi.playwiresdk.PWBannerView;
 
 public class ProgressDialog implements OnClickListener
 {
@@ -32,26 +38,28 @@ public class ProgressDialog implements OnClickListener
     private long mMaxProgress = -1;
     private long mProgress = 0;
     private OnCancelListener mOnCancelListener = null;
+
+    private final View mLayout;
     
     public ProgressDialog( Activity activity, CharSequence title,
             CharSequence subtitle, CharSequence message, boolean cancelable )
     {
         mActivity = activity;
-        View layout = View.inflate(activity, R.layout.progress_dialog, null );
+        mLayout = View.inflate(activity, R.layout.progress_dialog, null );
         
-        mTextProgress = layout.findViewById( R.id.textProgress );
-        mTextSubprogress = layout.findViewById( R.id.textSubprogress );
-        mTextMessage = layout.findViewById( R.id.textMessage );
-        mProgressTotal = layout.findViewById( R.id.progressTotal );
+        mTextProgress = mLayout.findViewById( R.id.textProgress );
+        mTextSubprogress = mLayout.findViewById( R.id.textSubprogress );
+        mTextMessage = mLayout.findViewById( R.id.textMessage );
+        mProgressTotal = mLayout.findViewById( R.id.progressTotal );
         
         // Create main dialog
-        Builder builder = getBuilder( activity, title, subtitle, message, cancelable, layout );
+        Builder builder = getBuilder( activity, title, subtitle, message, cancelable, mLayout );
         mDialog = builder.create();
         
         // Create canceling dialog
         subtitle = mActivity.getString( R.string.toast_canceling );
         message = mActivity.getString( R.string.toast_pleaseWait );
-        layout = View.inflate( activity, R.layout.progress_dialog, null );
+        View layout = View.inflate( activity, R.layout.progress_dialog, null );
         builder = getBuilder( activity, title, subtitle, message, false, layout );
         mAbortDialog = builder.create();
     }
@@ -83,6 +91,7 @@ public class ProgressDialog implements OnClickListener
         try {
             mAbortDialog.show();
             mDialog.show();
+
         } catch (android.view.WindowManager.BadTokenException e) {
             e.printStackTrace();
         }
@@ -127,6 +136,11 @@ public class ProgressDialog implements OnClickListener
         else
             builder.setNegativeButton( null, null );
         return builder;
+    }
+
+    public void addView(View view) {
+        LinearLayout layout = (LinearLayout) mLayout;
+        layout.addView(view);
     }
     
     public void setText( final CharSequence text )

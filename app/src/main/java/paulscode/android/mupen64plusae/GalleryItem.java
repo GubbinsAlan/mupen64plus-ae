@@ -223,7 +223,7 @@ public class GalleryItem
         public void onClick( View view )
         {
             Context tempContext = mActivity.get();
-            if ( tempContext instanceof GalleryActivity )
+            if ( tempContext instanceof GalleryActivity && !item.isAdvertisement)
             {
                 GalleryActivity activity = (GalleryActivity) tempContext;
                 activity.onGalleryItemClick( item );
@@ -235,7 +235,7 @@ public class GalleryItem
         {
             Context tempContext = mActivity.get();
 
-            if ( tempContext instanceof GalleryActivity )
+            if ( tempContext instanceof GalleryActivity && !item.isAdvertisement)
             {
                 GalleryActivity activity = (GalleryActivity) tempContext;
                 return activity.onGalleryItemLongClick( item );
@@ -341,7 +341,7 @@ public class GalleryItem
             }
         }
 
-        public void initBannerAd(View view)
+        private void initBannerAd(View view)
         {
             // Banner instantiated using Storyboard
             // Configure if you require being delegate or you want to give it an adUnitName by code

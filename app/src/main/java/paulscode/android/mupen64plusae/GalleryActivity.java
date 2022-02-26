@@ -181,7 +181,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
     public static class GalleryActivityData extends ViewModel
     {
-        GalleryActivityData() { }
+        public GalleryActivityData() { }
 
         // Ads
         private MutableLiveData<Boolean> mAreAdsReadyToBeDisplayed;
@@ -192,11 +192,11 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             }
             return mAreAdsReadyToBeDisplayed;
         }
-
-
     }
 
     GalleryActivityData mViewModelData;
+
+    boolean mShowAds = false;
 
     ActivityResultLauncher<Intent> mLaunchGame = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -395,10 +395,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         mConfig = new ConfigFile(mGlobalPrefs.romInfoCacheCfg);
 
         // Lay out the content
-        final boolean showAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
-        if (showAds) {
-            setContentView( R.layout.gallery_activity );
-        }
+        setContentView( R.layout.gallery_activity );
 
         mGridView = findViewById( R.id.gridview );
 
@@ -649,7 +646,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             }
         }
 
-        if (showAds) {
+        mShowAds = false; //!mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
+
+        if (mShowAds) {
             PWAdBidder_Amazon.Companion.register(this);
 
             // Create the observer which updates the UI.
@@ -678,7 +677,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
         super.onPause();
 
-        IronSource.onPause(this);
+        if (mShowAds) {
+            IronSource.onPause(this);
+        }
 
         GridLayoutManager layoutManager = (GridLayoutManager)mGridView.getLayoutManager();
         if (layoutManager != null) {
@@ -693,7 +694,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
         super.onResume();
 
-        IronSource.onResume(this);
+        if (mShowAds) {
+            IronSource.onResume(this);
+        }
 
         //mRefreshNeeded will be set to true whenever a game is launched
         if(mRefreshNeeded)
@@ -1267,9 +1270,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         }
 
         boolean readyToShowAds = mViewModelData.getReadyToShowAds().getValue() != null &&
-                mViewModelData.getReadyToShowAds().getValue();
+                mViewModelData.getReadyToShowAds().getValue() && !items.isEmpty();
 
-        if (readyToShowAds && items.isEmpty() || (!items.isEmpty() && !items.get(0).isAdvertisement)) {
+        if (readyToShowAds && !items.get(0).isAdvertisement) {
             items.add(0, new GalleryItem(this));
         }
 
@@ -1328,7 +1331,11 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             mGridView.getAdapter().notifyDataSetChanged();
         }
 
-        findViewById(R.id.gallery_empty_icon).setVisibility(View.VISIBLE);
+        if(galleryItems.size() > 0) {
+            findViewById(R.id.gallery_empty_icon).setVisibility(View.INVISIBLE);
+        } else {
+            findViewById(R.id.gallery_empty_icon).setVisibility(View.VISIBLE);
+        }
 
         if (mGridView.getLayoutManager() != null) {
             mGridView.getLayoutManager().scrollToPosition(mCurrentVisiblePosition);
@@ -1374,6 +1381,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         tagForRefreshNeeded();
 
         mSelectedItem = null;
+
         // Launch the game activity
         startGameActivity(romPath, zipPath, romMd5, romCrc, romHeaderName, romCountryCode,
                 romArtPath, romGoodName, romDisplayName, isRestarting, isNetplayEnabled, isNetplayServer);

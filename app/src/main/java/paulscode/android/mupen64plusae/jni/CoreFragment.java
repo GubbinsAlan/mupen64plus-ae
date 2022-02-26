@@ -27,7 +27,13 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.Vibrator;
+import android.text.InputType;
+import android.util.Log;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
@@ -37,9 +43,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
-import android.os.Vibrator;
-import android.text.InputType;
-import android.util.Log;
+import com.intergi.playwiresdk.PWBannerView;
 
 import org.mupen64plusae.v3.alpha.R;
 
@@ -51,6 +55,7 @@ import paulscode.android.mupen64plusae.StartCoreServiceParams;
 import paulscode.android.mupen64plusae.dialog.ConfirmationDialog;
 import paulscode.android.mupen64plusae.dialog.ProgressDialog;
 import paulscode.android.mupen64plusae.dialog.Prompt;
+import paulscode.android.mupen64plusae.jni.CoreInterface.OnFpsChangedListener;
 import paulscode.android.mupen64plusae.jni.CoreService.CoreServiceListener;
 import paulscode.android.mupen64plusae.jni.CoreService.LocalBinder;
 import paulscode.android.mupen64plusae.persistent.GamePrefs;
@@ -59,7 +64,6 @@ import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.util.Notifier;
 import paulscode.android.mupen64plusae.util.PixelBuffer;
 import paulscode.android.mupen64plusae.util.Utility;
-import paulscode.android.mupen64plusae.jni.CoreInterface.OnFpsChangedListener;
 
 public class CoreFragment extends Fragment implements CoreServiceListener, CoreService.LoadingDataListener
 {
@@ -111,6 +115,8 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     //Progress dialog for extracting ROMs
     private ProgressDialog mProgress = null;
 
+    private PWBannerView mBannerView = null;
+
     // Speed info - used internally
     public static final int BASELINE_SPEED = 100;
     private static final int DEFAULT_SPEED = 250;
@@ -147,6 +153,8 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         int mCustomSpeed = DEFAULT_SPEED;
         boolean mAskingForExit = false;
         boolean mLoadingInProgress = false;
+        boolean mReadyToShowAds = false;
+
         CoreFragment mCurrentFragment = null;
     }
 
@@ -188,7 +196,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         {
             activity.runOnUiThread(() -> {
                 if (mProgress != null) {
-                    activity.runOnUiThread(() -> mProgress.dismiss());
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        mProgress.dismiss();
+                        mBannerView.destroy();
+                    }, 10 * 1000);
                 }
             });
         }
@@ -208,6 +219,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         if(mProgress != null)
         {
             mProgress.dismiss();
+        }
+
+        if (mBannerView != null) {
+            mBannerView.destroy();
         }
 
         super.onDetach();
@@ -309,11 +324,77 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             Activity activity = requireActivity();
             activity.runOnUiThread(() -> {
                 if (mProgress != null) {
-                    activity.runOnUiThread(() -> mProgress.dismiss());
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        mProgress.dismiss();
+                        mBannerView.destroy();
+                    }, 10 * 1000);
                 }
             });
         } catch (java.lang.IllegalStateException e) {
             e.printStackTrace();
+        }
+    }
+
+    public void showProgressDialogAds()
+    {
+        if (mViewModel != null) {
+            mViewModel.mReadyToShowAds = true;
+
+            if (mProgress != null) {
+                Log.e(TAG, "showProgressDialogAds");
+                View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
+                mProgress.addView(adLayoutView);
+                initBannerAd(adLayoutView);
+            }
+        }
+    }
+
+    private void initBannerAd(View layoutView)
+    {
+        // Banner instantiated using Storyboard
+        // Configure if you require being delegate or you want to give it an adUnitName by code
+        mBannerView = layoutView.findViewById(R.id.ad_loading_view);
+
+        if (mBannerView != null) {
+
+            mBannerView.setListener(new PWBannerView.Listener() {
+                @Override
+                public void onBannerAdLoaded() {
+                    Log.e(TAG, "Banner ad loaded");
+                }
+
+                @Override
+                public void onBannerAdFailedToLoad() {
+                    Log.e(TAG, "Banner ad failed to load");
+                }
+
+                @Override
+                public void onBannerAdOpened() {
+                    Log.e(TAG, "Banner ad opened");
+                }
+
+                @Override
+                public void onBannerAdClosed() {
+                    Log.e(TAG, "Banner ad failed to closed");
+                }
+
+                @Override
+                public void onBannerAdClicked() {
+                    Log.e(TAG, "Banner ad clicked");
+                }
+
+                @Override
+                public void onBannerAdImpression() {
+                    Log.e(TAG, "Banner ad impression");
+                }
+            });
+
+            // load if autoload is set to false
+            if (mBannerView.getLoadStatus() == PWBannerView.LoadStatus.None) {
+                mBannerView.setAdUnitName("Banner-300x250");
+                //mBannerView.setAdUnitName("Banner-320x50");
+                mBannerView.load();
+            }
         }
     }
 
