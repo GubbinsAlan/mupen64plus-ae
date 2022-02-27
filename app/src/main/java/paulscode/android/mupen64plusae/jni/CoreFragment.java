@@ -348,7 +348,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             } else {
                 mViewModel.mCurrentFragment.pauseEmulator();
 
-                // Only start this timer if an ad timer hasn't been started yhet
+                // Only start this timer if an ad timer hasn't been started yet
                 if (mViewModel.mDialogTimeRemainingSec == 0) {
                     // Have a timeout of 10 seconds to show an ad
                     mViewModel.mDialogTimeRemainingSec = 10;
