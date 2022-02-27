@@ -144,7 +144,9 @@ public class ProgressDialog implements View.OnClickListener {
 
         if (cancelable) {
             mCancelButton = layout.findViewById(R.id.buttonCancelProgress);
-            mCancelButton.setText(cancelText);
+
+            String newText = mActivity.getString(mCancelButtonText, "");
+            mCancelButton.setText(newText);
             mCancelButton.setOnClickListener(this);
         }
         return builder;
@@ -238,6 +240,14 @@ public class ProgressDialog implements View.OnClickListener {
         if (mCancelButton != null) {
             mCancelButton.setEnabled(enabled);
             mCancelButton.setClickable(enabled);
+        }
+    }
+
+    public void appendCancelButtonText(String text)
+    {
+        if (mCancelButton != null) {
+            String newText = mActivity.getString(mCancelButtonText, text);
+            mCancelButton.setText(newText);
         }
     }
 }

@@ -875,7 +875,7 @@
 
     <!-- ROM preparation -->
     <string name="extractRomTask_title">Preparing game data…</string>
-    <string name="continue_title">Continue</string>
+    <string name="continue_title">Continue%1$s</string>
 
     <!-- Netplay -->
     <string name="startNetplay_title">Start</string>

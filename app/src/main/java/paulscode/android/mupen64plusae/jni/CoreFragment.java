@@ -158,6 +158,8 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         boolean mReadyToShowAds = false;
         boolean mDialogReadyToBeDismissed = false;
         boolean mUserHasDismissed = false;
+        int mDialogTimeRemainingSec = 0;
+        Handler mHandler;
 
         CoreFragment mCurrentFragment = null;
     }
@@ -179,6 +181,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         Activity activity = requireActivity();
         mViewModel = new ViewModelProvider(requireActivity()).get(CoreFragment.DataViewModel.class);
         mViewModel.mCurrentFragment = this;
+
+        if (mViewModel.mHandler == null) {
+            mViewModel.mHandler = new Handler(Looper.getMainLooper());
+        }
 
         if (mViewModel.mLoadingStarted &&
                 (mViewModel.mLoadingInProgress || !mViewModel.mUserHasDismissed)) {
@@ -342,14 +348,18 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             } else {
                 mViewModel.mCurrentFragment.pauseEmulator();
 
-                // Have a timeout of 10 seconds to show an ad
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    mViewModel.mDialogReadyToBeDismissed = true;
+                // Only start this timer if an ad timer hasn't been started yhet
+                if (mViewModel.mDialogTimeRemainingSec == 0) {
+                    // Have a timeout of 10 seconds to show an ad
+                    mViewModel.mDialogTimeRemainingSec = 10;
 
-                    if (mViewModel.mCurrentFragment.mProgress != null) {
-                        mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
-                    }
-                }, 10 * 1000);
+                    mViewModel.mHandler.removeCallbacksAndMessages(null);
+                    mViewModel.mHandler.postDelayed(() -> {
+                        if (mViewModel != null) {
+                            mViewModel.mCurrentFragment.updateButtonTimeRemaining();
+                        }
+                    }, 1000);
+                }
             }
         } catch (java.lang.IllegalStateException e) {
             e.printStackTrace();
@@ -382,6 +392,25 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         }
     }
 
+    public void updateButtonTimeRemaining() {
+        if (mViewModel.mDialogTimeRemainingSec > 0)
+            mViewModel.mDialogTimeRemainingSec--;
+
+        String text = "(" + mViewModel.mDialogTimeRemainingSec + ")";
+        mViewModel.mCurrentFragment.mProgress.appendCancelButtonText(text);
+
+        if (mViewModel.mDialogTimeRemainingSec == 0) {
+            mViewModel.mCurrentFragment.mProgress.appendCancelButtonText("");
+
+            mViewModel.mDialogReadyToBeDismissed = true;
+            if (mViewModel.mCurrentFragment.mProgress != null) {
+                mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
+            }
+        } else {
+            mViewModel.mHandler.postDelayed(() -> mViewModel.mCurrentFragment.updateButtonTimeRemaining(), 1000);
+        }
+    }
+
     private void initBannerAd()
     {
         if (mProgress == null) {
@@ -402,16 +431,15 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 public void onBannerAdLoaded() {
                     Log.i(TAG, "Banner ad loaded");
 
-                    // Show an ad for 5 seconds
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        if (mViewModel != null) {
-                            mViewModel.mDialogReadyToBeDismissed = true;
+                    // Have a timeout of 5 seconds to show an ad
+                    mViewModel.mDialogTimeRemainingSec = 5;
 
-                            if (mViewModel.mCurrentFragment.mProgress != null) {
-                                mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
-                            }
+                    mViewModel.mHandler.removeCallbacksAndMessages(null);
+                    mViewModel.mHandler.postDelayed(() -> {
+                        if (mViewModel != null) {
+                            mViewModel.mCurrentFragment.updateButtonTimeRemaining();
                         }
-                    }, 5 * 1000);
+                    }, 1000);
                 }
 
                 @Override

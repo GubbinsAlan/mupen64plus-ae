@@ -684,7 +684,7 @@
 
     <!-- ROM unzipping -->
     <string name="extractRomTask_title">Preparando datos del juego…</string>
-    <string name="continue_title">Continuar</string>
+    <string name="continue_title">Continuar%1$s</string>
 
     <!--ROM Scanning-->
     <string name="scanning_title">Escaneando…</string>
