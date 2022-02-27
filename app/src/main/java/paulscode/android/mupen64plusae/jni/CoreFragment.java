@@ -65,7 +65,8 @@ import paulscode.android.mupen64plusae.util.Notifier;
 import paulscode.android.mupen64plusae.util.PixelBuffer;
 import paulscode.android.mupen64plusae.util.Utility;
 
-public class CoreFragment extends Fragment implements CoreServiceListener, CoreService.LoadingDataListener
+public class CoreFragment extends Fragment implements CoreServiceListener, CoreService.LoadingDataListener,
+        ProgressDialog.OnCancelListener
 {
     public interface CoreEventListener
     {
@@ -156,6 +157,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         boolean mLoadingStarted = false;
         boolean mReadyToShowAds = false;
         boolean mDialogReadyToBeDismissed = false;
+        boolean mUserHasDismissed = false;
 
         CoreFragment mCurrentFragment = null;
     }
@@ -179,7 +181,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         mViewModel.mCurrentFragment = this;
 
         if (mViewModel.mLoadingStarted &&
-                (mViewModel.mLoadingInProgress || !mViewModel.mDialogReadyToBeDismissed)) {
+                (mViewModel.mLoadingInProgress || !mViewModel.mUserHasDismissed)) {
             CharSequence title = activity.getString( R.string.extractRomTask_title );
             CharSequence message = activity.getString( R.string.toast_pleaseWait );
 
@@ -192,13 +194,13 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 displayName = mViewModel.mRomDisplayName;
             }
 
-            mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, true, R.string.continue_title );
+            mProgress = new ProgressDialog( mProgress, activity, title, displayName, message,
+                    !mViewModel.mUserHasDismissed, R.string.continue_title );
+            mProgress.setOnCancelListener(this);
             mProgress.show();
 
             if (mViewModel.mReadyToShowAds) {
-                View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
-                mProgress.addView(adLayoutView);
-                initBannerAd(adLayoutView);
+                initBannerAd();
             }
         }
 
@@ -307,13 +309,13 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mViewModel.mLoadingStarted = true;
                 mViewModel.mLoadingInProgress = true;
 
-                mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, true, R.string.continue_title );
+                mProgress = new ProgressDialog( mProgress, activity, title, displayName, message,
+                        !mViewModel.mUserHasDismissed, R.string.continue_title );
+                mProgress.setOnCancelListener(this);
                 mProgress.show();
 
                 if (mViewModel.mReadyToShowAds) {
-                    View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
-                    mProgress.addView(adLayoutView);
-                    initBannerAd(adLayoutView);
+                    initBannerAd();
                 }
             });
         } catch (java.lang.IllegalStateException e) {
@@ -339,20 +341,29 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mViewModel.mCurrentFragment.pauseEmulator();
 
                 // Have a timeout of 10 seconds to show an ad
-                activity.runOnUiThread(() -> new Handler(Looper.getMainLooper()).postDelayed(() -> {
-
-                    if (mViewModel.mCurrentFragment.mProgress != null) {
-                        mViewModel.mCurrentFragment.mProgress.dismiss();
-                    }
-
-                    mViewModel.mCurrentFragment.mBannerView.destroy();
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     mViewModel.mDialogReadyToBeDismissed = true;
-
-                    mViewModel.mCurrentFragment.resumeEmulator();
-                }, 10 * 1000));
+                }, 10 * 1000);
             }
         } catch (java.lang.IllegalStateException e) {
             e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void OnCancel() {
+        if (mViewModel != null && mViewModel.mDialogReadyToBeDismissed) {
+            if (mViewModel.mCurrentFragment.mProgress != null) {
+                mViewModel.mCurrentFragment.mProgress.dismiss();
+            }
+
+            if (mViewModel.mCurrentFragment.mBannerView != null) {
+                mViewModel.mCurrentFragment.mBannerView.destroy();
+            }
+
+            mViewModel.mCurrentFragment.resumeEmulator();
+
+            mViewModel.mUserHasDismissed = true;
         }
     }
 
@@ -361,20 +372,22 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         if (mViewModel != null) {
             mViewModel.mReadyToShowAds = true;
             Log.i(TAG, "showProgressDialogAds");
-
-            if (mProgress != null) {
-                View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
-                mProgress.addView(adLayoutView);
-                initBannerAd(adLayoutView);
-            }
+            initBannerAd();
         }
     }
 
-    private void initBannerAd(View layoutView)
+    private void initBannerAd()
     {
+        if (mProgress == null) {
+            return;
+        }
+
+        View adLayoutView = View.inflate( requireActivity(), R.layout.ad_game_loading, null );
+        mProgress.addView(adLayoutView);
+
         // Banner instantiated using Storyboard
         // Configure if you require being delegate or you want to give it an adUnitName by code
-        mBannerView = layoutView.findViewById(R.id.ad_loading_view);
+        mBannerView = adLayoutView.findViewById(R.id.ad_loading_view);
 
         if (mBannerView != null) {
 
@@ -383,24 +396,12 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 public void onBannerAdLoaded() {
                     Log.i(TAG, "Banner ad loaded");
 
-                    try {
-                        requireActivity().runOnUiThread(() -> {
-                            // Show an ad for 5 seconds
-                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                                if (mViewModel != null) {
-                                    if (mViewModel.mCurrentFragment.mProgress != null) {
-                                        mViewModel.mCurrentFragment.mProgress.dismiss();
-                                    }
-
-                                    mViewModel.mCurrentFragment.mBannerView.destroy();
-                                    mViewModel.mDialogReadyToBeDismissed = true;
-                                    mViewModel.mCurrentFragment.resumeEmulator();
-                                }
-                            }, 5 * 1000);
-                        });
-                    } catch (IllegalStateException e) {
-                        e.printStackTrace();
-                    }
+                    // Show an ad for 5 seconds
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (mViewModel != null) {
+                            mViewModel.mDialogReadyToBeDismissed = true;
+                        }
+                    }, 5 * 1000);
                 }
 
                 @Override
@@ -466,6 +467,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         mViewModel.mVideoRenderHeight = videoRenderHeight;
         mViewModel.mUsingNetplay = usingNetplay;
         mViewModel.mDialogReadyToBeDismissed = !showAds;
+        mViewModel.mUserHasDismissed = !showAds;
 
         if(!mViewModel.mIsRunning)
         {
