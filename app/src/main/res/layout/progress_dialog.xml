@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="16dp"
+            android:paddingLeft="10dp"
             android:paddingRight="10dp"
             tools:ignore="RtlHardcoded" >
 
@@ -64,4 +64,16 @@
                 android:textAppearance="?android:attr/textAppearanceSmall" />
         </LinearLayout>
     </LinearLayout>
+    <LinearLayout
+        android:id="@+id/additionalViewLocation"
+        android:padding="10dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" />
+    <Button
+        android:id="@+id/buttonCancelProgress"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"/>
 </LinearLayout>

@@ -3,17 +3,19 @@ package paulscode.android.mupen64plusae.dialog;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
-import android.content.DialogInterface;
-import android.content.DialogInterface.OnClickListener;
+import android.content.res.Configuration;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.mupen64plusae.v3.alpha.R;
 
-public class ProgressDialog implements OnClickListener
-{
+public class ProgressDialog implements View.OnClickListener {
+
     public interface OnCancelListener
     {
         //This is called if the dialog is canceled
@@ -113,12 +115,11 @@ public class ProgressDialog implements OnClickListener
     {
         mOnCancelListener = onCancelListener;
     }
-    
+
     @Override
-    public void onClick( DialogInterface dlg, int which )
+    public void onClick(View view)
     {
-        if( which == DialogInterface.BUTTON_NEGATIVE  && mOnCancelListener != null)
-        {
+        if (mOnCancelListener != null) {
             mOnCancelListener.OnCancel();
         }
     }
@@ -131,12 +132,16 @@ public class ProgressDialog implements OnClickListener
         textSubtitle.setText( subtitle );
         textMessage.setText( message );
         
-        Builder builder = new Builder( activity ).setTitle( title ).setCancelable( false )
-                .setPositiveButton( null, null ).setView( layout );
-        if( cancelable )
-            builder.setNegativeButton( cancelText, this );
-        else
-            builder.setNegativeButton( null, null );
+        Builder builder = new Builder( activity ).setTitle( title )
+                .setCancelable( false )
+                .setPositiveButton( null, null )
+                .setNegativeButton( null, null )
+                .setView( layout );
+        if( cancelable ) {
+            Button button = layout.findViewById(R.id.buttonCancelProgress);
+            button.setText(cancelText);
+            button.setOnClickListener(this);
+        }
         return builder;
     }
 
@@ -144,7 +149,26 @@ public class ProgressDialog implements OnClickListener
 
         if (!mHasExtraView) {
             mHasExtraView = true;
-            LinearLayout layout = (LinearLayout) mLayout;
+
+            // Setting the width here is a workaround for alert dialogs having a minimum width in
+            // landscape mode. Due to this, it's impossible to align the manually added continue
+            // button to the right of the dialog or to the left of the additional view
+            // with the same layout parameters. So, use a layout file that works when no
+            // additional views are added, but if a view is added in landscape mode, increase
+            // the width of the alert dialog.
+
+            int orientation = mActivity.getResources().getConfiguration().orientation;
+            if (orientation == Configuration.ORIENTATION_LANDSCAPE)
+            {
+                int width = (int) TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        650,
+                        mActivity.getResources().getDisplayMetrics()
+                );
+                mDialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+
+            LinearLayout layout = (LinearLayout) mLayout.findViewById(R.id.additionalViewLocation);
             layout.addView(view);
         }
     }
