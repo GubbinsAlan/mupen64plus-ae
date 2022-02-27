@@ -1093,7 +1093,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if (mCoreFragment.hasServiceStarted()) {
             mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
 
-            if (mDrawerLayout.isDrawerOpen(GravityCompat.START) || mDrawerOpenState) {
+            if (mDrawerLayout.isDrawerOpen(GravityCompat.START) || mDrawerOpenState ||
+                    !mCoreFragment.getUserAdDismissState()) {
                 mCoreFragment.pauseEmulator();
             } else {
                 mCoreFragment.resumeEmulator();

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
 import android.content.res.Configuration;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,6 +39,8 @@ public class ProgressDialog implements View.OnClickListener {
     private OnCancelListener mOnCancelListener = null;
 
     private final View mLayout;
+    private Button mCancelButton;
+    private final int mCancelButtonText;
     
     public ProgressDialog( Activity activity, CharSequence title,
             CharSequence subtitle, CharSequence message, boolean cancelable, int cancelText )
@@ -49,6 +52,7 @@ public class ProgressDialog implements View.OnClickListener {
         mTextSubprogress = mLayout.findViewById( R.id.textSubprogress );
         mTextMessage = mLayout.findViewById( R.id.textMessage );
         mProgressTotal = mLayout.findViewById( R.id.progressTotal );
+        mCancelButtonText = cancelText;
         
         // Create main dialog
         Builder builder = getBuilder( activity, title, subtitle, message, cancelable, cancelText, mLayout );
@@ -137,10 +141,11 @@ public class ProgressDialog implements View.OnClickListener {
                 .setPositiveButton( null, null )
                 .setNegativeButton( null, null )
                 .setView( layout );
-        if( cancelable ) {
-            Button button = layout.findViewById(R.id.buttonCancelProgress);
-            button.setText(cancelText);
-            button.setOnClickListener(this);
+
+        if (cancelable) {
+            mCancelButton = layout.findViewById(R.id.buttonCancelProgress);
+            mCancelButton.setText(cancelText);
+            mCancelButton.setOnClickListener(this);
         }
         return builder;
     }
@@ -226,5 +231,13 @@ public class ProgressDialog implements View.OnClickListener {
                 mProgressTotal.setProgress( pctProgress );
             }
         });
+    }
+
+    public void setCancelButtonState(boolean enabled)
+    {
+        if (mCancelButton != null) {
+            mCancelButton.setEnabled(enabled);
+            mCancelButton.setClickable(enabled);
+        }
     }
 }

@@ -197,6 +197,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             mProgress = new ProgressDialog( mProgress, activity, title, displayName, message,
                     !mViewModel.mUserHasDismissed, R.string.continue_title );
             mProgress.setOnCancelListener(this);
+            mProgress.setCancelButtonState(false);
             mProgress.show();
 
             if (mViewModel.mReadyToShowAds) {
@@ -312,6 +313,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mProgress = new ProgressDialog( mProgress, activity, title, displayName, message,
                         !mViewModel.mUserHasDismissed, R.string.continue_title );
                 mProgress.setOnCancelListener(this);
+                mProgress.setCancelButtonState(false);
                 mProgress.show();
 
                 if (mViewModel.mReadyToShowAds) {
@@ -343,6 +345,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 // Have a timeout of 10 seconds to show an ad
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     mViewModel.mDialogReadyToBeDismissed = true;
+
+                    if (mViewModel.mCurrentFragment.mProgress != null) {
+                        mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
+                    }
                 }, 10 * 1000);
             }
         } catch (java.lang.IllegalStateException e) {
@@ -400,6 +406,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
                         if (mViewModel != null) {
                             mViewModel.mDialogReadyToBeDismissed = true;
+
+                            if (mViewModel.mCurrentFragment.mProgress != null) {
+                                mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
+                            }
                         }
                     }, 5 * 1000);
                 }
@@ -1094,6 +1104,11 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         {
             mCoreService.setCustomSpeed(mViewModel.mCustomSpeed);
         }
+    }
+
+    public boolean getUserAdDismissState()
+    {
+        return mViewModel != null && mViewModel.mUserHasDismissed;
     }
 
     public void updateControllerConfig(int player, boolean plugged, CoreTypes.PakType pakType)
