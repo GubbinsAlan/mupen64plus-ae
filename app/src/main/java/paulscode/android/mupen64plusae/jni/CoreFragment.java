@@ -158,7 +158,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         boolean mReadyToShowAds = false;
         boolean mDialogReadyToBeDismissed = false;
         boolean mUserHasDismissed = false;
-        int mDialogTimeRemainingSec = 0;
+        int mDialogTimeRemainingSec = -1;
         Handler mHandler;
 
         CoreFragment mCurrentFragment = null;
@@ -349,7 +349,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mViewModel.mCurrentFragment.pauseEmulator();
 
                 // Only start this timer if an ad timer hasn't been started yet
-                if (mViewModel.mDialogTimeRemainingSec == 0) {
+                if (mViewModel.mDialogTimeRemainingSec == -1) {
                     // Have a timeout of 10 seconds to show an ad
                     mViewModel.mDialogTimeRemainingSec = 10;
 
@@ -368,7 +368,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
     @Override
     public void OnCancel() {
-        if (mViewModel != null && mViewModel.mDialogReadyToBeDismissed) {
+        if (mViewModel != null && mViewModel.mDialogReadyToBeDismissed && !mViewModel.mLoadingInProgress) {
             if (mViewModel.mCurrentFragment.mProgress != null) {
                 mViewModel.mCurrentFragment.mProgress.dismiss();
             }
@@ -401,7 +401,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
         if (mViewModel.mDialogTimeRemainingSec == 0) {
             mViewModel.mCurrentFragment.mProgress.appendCancelButtonText("");
+        }
 
+        if (mViewModel.mDialogTimeRemainingSec == 0 && !mViewModel.mLoadingInProgress) {
             mViewModel.mDialogReadyToBeDismissed = true;
             if (mViewModel.mCurrentFragment.mProgress != null) {
                 mViewModel.mCurrentFragment.mProgress.setCancelButtonState(true);
@@ -431,15 +433,17 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 public void onBannerAdLoaded() {
                     Log.i(TAG, "Banner ad loaded");
 
-                    // Have a timeout of 5 seconds to show an ad
-                    mViewModel.mDialogTimeRemainingSec = 5;
+                    if (!mViewModel.mDialogReadyToBeDismissed) {
+                        // Have a timeout of 5 seconds to show an ad
+                        mViewModel.mDialogTimeRemainingSec = 5;
 
-                    mViewModel.mHandler.removeCallbacksAndMessages(null);
-                    mViewModel.mHandler.postDelayed(() -> {
-                        if (mViewModel != null) {
-                            mViewModel.mCurrentFragment.updateButtonTimeRemaining();
-                        }
-                    }, 1000);
+                        mViewModel.mHandler.removeCallbacksAndMessages(null);
+                        mViewModel.mHandler.postDelayed(() -> {
+                            if (mViewModel != null) {
+                                mViewModel.mCurrentFragment.updateButtonTimeRemaining();
+                            }
+                        }, 1000);
+                    }
                 }
 
                 @Override
