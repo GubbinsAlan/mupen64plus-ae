@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
 import android.content.res.Configuration;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -145,7 +144,7 @@ public class ProgressDialog implements View.OnClickListener {
         if (cancelable) {
             mCancelButton = layout.findViewById(R.id.buttonCancelProgress);
 
-            String newText = mActivity.getString(mCancelButtonText, "");
+            String newText = mActivity.getString(cancelText, "");
             mCancelButton.setText(newText);
             mCancelButton.setOnClickListener(this);
         }
