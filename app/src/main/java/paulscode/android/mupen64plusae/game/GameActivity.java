@@ -40,6 +40,7 @@ import android.os.Looper;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.text.TextUtils;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -566,7 +567,12 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         mNetplayClientDialog = (NetplayClientSetupDialog) fm.findFragmentByTag(STATE_NETPLAY_CLIENT_DIALOG);
         mNetplayServerDialog = (NetplayServerSetupDialog) fm.findFragmentByTag(STATE_NETPLAY_SERVER_DIALOG);
 
-        mShowAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv;
+        DisplayMetrics metrics = getResources().getDisplayMetrics();
+        // Don't show ads on screens that can't fit the loading dialog with ads
+        float ratio = (float)Math.max(metrics.heightPixels, metrics.widthPixels) /
+                (float)Math.min(metrics.heightPixels, metrics.widthPixels);
+
+        mShowAds = !mAppData.isPro && !mAppData.isAmazon && !mAppData.isAndroidTv && ratio > 1.5;
         if (mShowAds) {
             PWAdBidder_Amazon.Companion.register(getApplicationContext());
 
