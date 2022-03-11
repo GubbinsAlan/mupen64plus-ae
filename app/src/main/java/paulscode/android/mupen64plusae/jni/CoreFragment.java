@@ -96,6 +96,11 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
          * Called when we should exit the application
          */
         void onExitFinished();
+
+        /**
+         * Called when the service is bound
+         */
+        void onBindService();
     }
     
     private static final String TAG = "CoreFragment";
@@ -375,6 +380,16 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 mViewModel.mCurrentFragment.mCoreService.addOnFpsChangedListener(mFpsChangeListener, mFpsRecalcPeriod);
                 mViewModel.mCurrentFragment.mCoreService.setCoreServiceListener(mViewModel.mCurrentFragment);
                 mViewModel.mCurrentFragment.mCoreService.setLoadingDataListener(mViewModel.mCurrentFragment);
+
+                try {
+                    requireActivity().runOnUiThread(() -> {
+                        if (mCoreEventListener != null) {
+                            mCoreEventListener.onBindService();
+                        }
+                    });
+                } catch (java.lang.IllegalStateException e) {
+                    e.printStackTrace();
+                }
             }
 
             @Override
