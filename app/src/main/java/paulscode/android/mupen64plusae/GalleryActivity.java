@@ -1280,7 +1280,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
 
             items = combinedItems;
         }
-
+/*
+There is currently a bug on the Playwire SDK where PlaywireSDK.INSTANCE.initialize takes to make the callback.
+So for now, just load ads immediately regardless of the callback. This doesn't seem to be hurting anything.
         boolean readyToShowAds = mViewModelData.getReadyToShowAds().getValue() != null &&
                 mViewModelData.getReadyToShowAds().getValue() && !items.isEmpty();
 
@@ -1289,6 +1291,13 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             items.add(0, new GalleryItem(this));
         } else {
             Log.e("GalleryActivity", "NOT READY TO SHOW ADS");
+        }
+*/
+        // Workaround code, see above
+        boolean readyToShowAds = !items.isEmpty();
+
+        if (readyToShowAds && !items.get(0).isAdvertisement) {
+            items.add(0, new GalleryItem(this));
         }
 
         // Allow the headings to take up the entire width of the layout
