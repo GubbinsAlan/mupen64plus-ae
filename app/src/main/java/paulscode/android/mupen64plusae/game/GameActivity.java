@@ -569,10 +569,14 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if (mShowAds) {
 
             // Create the observer which updates the UI.
+            // There is currently a bug on the Playwire SDK where PlaywireSDK.INSTANCE.initialize takes to make the callback.
+            // So for now, just load ads immediately regardless of the callback. This doesn't seem to be hurting anything.
             final Observer<Boolean> readyToShowAdsObserver = newReadyToShowAds -> {
+                /*
                 if (mCoreFragment != null) {
                     mCoreFragment.showProgressDialogAds();
                 }
+                 */
             };
 
             mViewModelData.getReadyToShowAds().observe(this, readyToShowAdsObserver);
@@ -1167,6 +1171,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         {
             mCoreFragment.shutdownEmulator();
             finish();
+        }
+
+        if (mShowAds) {
+            mCoreFragment.showProgressDialogAds();
         }
 
         if(!mCoreFragment.isShuttingDown()) {
