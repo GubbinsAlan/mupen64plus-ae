@@ -469,10 +469,42 @@ public class GlobalPrefs
         final String coreConfigDir = context.getFilesDir().getAbsolutePath() + "/CoreConfig";
         coreUserDataDir = coreConfigDir + "/UserData";
         coreUserCacheDir = coreConfigDir + "/UserCache";
-        hiResTextureDir = coreUserDataDir + "/mupen64plus/hires_texture/"; // MUST match what rice assumes natively
-        textureCacheDir = coreUserCacheDir + "/mupen64plus/cache";
+                // Prefer physical microSD storage for HD textures.
+        File sdTextureRoot = null;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            for (File dir : context.getExternalFilesDirs(null)) {
+                if (dir != null
+                        && Environment.isExternalStorageRemovable(dir)
+                        && Environment.MEDIA_MOUNTED.equals(
+                            Environment.getExternalStorageState(dir))) {
+
+                    File candidate = new File(dir, "HDTextures");
+
+                    if ((candidate.isDirectory() || candidate.mkdirs())
+                            && candidate.canWrite()) {
+                        sdTextureRoot = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (sdTextureRoot != null) {
+            hiResTextureDir = sdTextureRoot.getAbsolutePath() + "/hires_texture/";
+            textureCacheDir = sdTextureRoot.getAbsolutePath() + "/cache";
+            textureDumpDir = sdTextureRoot.getAbsolutePath() + "/TextureDump";
+
+            Log.i("GlobalPrefs", "HD textures on SD: " + sdTextureRoot);
+        } else {
+            hiResTextureDir = coreUserDataDir + "/mupen64plus/hires_texture/";
+            textureCacheDir = coreUserCacheDir + "/mupen64plus/cache";
+            textureDumpDir = context.getFilesDir().getAbsolutePath() + "/TextureDump";
+
+            Log.w("GlobalPrefs", "SD unavailable; using internal texture storage");
+        }
+
         shaderCacheDir = coreUserCacheDir + "/mupen64plus/shaders";
-        textureDumpDir = context.getFilesDir().getAbsolutePath() + "/TextureDump";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             screenshotsDir = context.getCacheDir().getAbsolutePath() + "/" + AppData.CORE_WORKING_DIR_NAME;
         } else {
