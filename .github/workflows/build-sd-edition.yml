@@ -1,0 +1,103 @@
+name: Build M64Plus SD Edition
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-sd-edition.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout our modified FZ code
+        uses: actions/checkout@v4
+        with:
+          ref: fz-master
+          path: modified
+
+      - name: Checkout public AE source
+        uses: actions/checkout@v4
+        with:
+          repository: mupen64plus-ae/mupen64plus-ae
+          ref: master
+          path: ae
+
+      - name: Apply our SD texture modifications
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          base = Path("app/src/main/java/paulscode/android/mupen64plusae")
+
+          prefs = base / "persistent/GlobalPrefs.java"
+          source = (Path("modified") / prefs).read_text()
+          target = Path("ae") / prefs
+
+          pattern = (
+              r'(?ms)(^\s*coreUserCacheDir = [^\n]+\n)'
+              r'(.*?)'
+              r'(?=^\s*if \(Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.Q\))'
+          )
+
+          patch = re.search(pattern, source)
+          assert patch and "sdTextureRoot" in patch.group(2)
+
+          text, count = re.subn(
+              pattern,
+              lambda m: m.group(1) + patch.group(2),
+              target.read_text()
+          )
+          assert count == 1
+          target.write_text(text)
+
+          config = base / "jni/NativeConfigFiles.java"
+          target = Path("ae") / config
+          text = target.read_text()
+
+          lines = text.splitlines()
+          matches = [i for i, line in enumerate(lines)
+                     if '"txCachePath"' in line]
+          assert len(matches) == 1
+
+          line = lines.pop(matches[0])
+          index = next(i for i, line in enumerate(lines)
+                       if '"txPath"' in line)
+          lines.insert(index + 1, "        " + line.strip())
+          target.write_text("\n".join(lines) + "\n")
+
+          print("SD texture modifications applied")
+          PY
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y file gawk
+          sdkmanager "platforms;android-36" "ndk;26.1.10909125"
+
+      - name: Compile APK
+        working-directory: ae
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: M64Plus-SD-Edition
+          path: ae/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
